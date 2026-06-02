@@ -1,0 +1,202 @@
+﻿@page "/room/{Id:int}"
+@using FinalProject.Models
+@using FinalProject.Services
+using Microsoft.EntityFrameworkCore;
+using FinalProject.Models;
+@inject RoomService RoomService
+@inject NavigationManager NavManager
+@inject IJSRuntime JSRuntime
+@inject BookingService BookingService
+@inject ISnackbar Snackbar
+
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="mt-8">
+    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack" OnClick="GoBack" Class="mb-4">
+        Назад до всіх залів
+    </MudButton>
+
+    @if (_room == null)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Filled" Class="mt-4">
+            Залу не знайдено або вона тимчасово недоступна.
+        </MudAlert>
+    }
+    else
+    {
+        <MudGrid id="details-section">
+            <MudItem xs="12" md="6">
+                <MudPaper Elevation="2" Class="overflow-hidden mb-4" Style="border-radius: 12px;">
+                    <MudImage Src="@_room.ImageUrl" Alt="@_room.Name" Fluid="true" ObjectFit="ObjectFit.Cover" Style="width: 100%; max-height: 450px;" />
+                </MudPaper>
+
+                <MudPaper Class="p-6" Style="border-radius: 12px;" Elevation="2">
+                    <MudText Typo="Typo.h5" Class="font-weight-bold mb-2">Про локацію @_room.Name</MudText>
+                    <MudText Typo="Typo.body1" Class="text-secondary mb-4" Style="line-height: 1.6;">
+                        @_room.Description
+                    </MudText>
+                    <MudDivider Class="my-4" />
+                    <div class="d-flex flex-wrap gap-2">
+                        <MudChip T="string" Color="Color.Surface" Variant="Variant.Text" Icon="@Icons.Material.Filled.SquareFoot">80 м²</MudChip>
+                        <MudChip T="string" Color="Color.Surface" Variant="Variant.Text" Icon="@Icons.Material.Filled.Height">Стелі 4.5 м</MudChip>
+                        <MudChip T="string" Color="Color.Surface" Variant="Variant.Text" Icon="@Icons.Material.Filled.WbSunny">Світло: Так</MudChip>
+                    </div>
+                </MudPaper>
+            </MudItem>
+
+            <MudItem xs="12" md="6">
+                <MudPaper Class="p-6" Style="border-radius: 12px; min-height: 550px;" Elevation="4">
+                    <MudText Typo="Typo.h4" Class="font-weight-bold mb-4 text-center">Бронювання зали</MudText>
+
+                    <MudStepper NonLinear="false" NextButtonText="Далі" TitleButtonText="Назад" FinishButtonText="Надіслати">
+                        
+                        <MudStep Title="Послуги">
+                            <MudText Typo="Typo.h6" Class="mb-4 font-weight-bold">1. Скільки годин оренди?</MudText>
+                            <MudNumericField @bind-Value="_hoursCount" Label="Кількість годин" Variant="Variant.Outlined" Min="1" Max="12" Class="mb-6" Format="0" />
+
+                            <MudText Typo="Typo.h6" Class="mb-2 font-weight-bold">2. Додаткові послуги:</MudText>
+                            @foreach (var service in _additionalServices)
+                            {
+                                <MudCheckBox @bind-Value="service.IsSelected" Color="Color.Secondary" Label="@($"{service.Name} (+{service.Price} грн)")" Class="d-block" />
+                            }
+                        </MudStep>
+
+                        <MudStep Title="Дата">
+                            <MudText Typo="Typo.h6" Class="mb-4 font-weight-bold">Оберіть дату зйомки:</MudText>
+                            <MudDatePicker PickerVariant="PickerVariant.Static" @bind-Date="_bookingDate" Color="Color.Secondary" Rounded="true" MinDate="DateTime.Today" />
+                        </MudStep>
+
+                        <MudStep Title="Підтвердження">
+                            <MudText Typo="Typo.h6" Class="mb-4 font-weight-bold">Ваші контакти:</MudText>
+                            <MudTextField @bind-Value="_customerName" Label="Ім'я та Прізвище" Variant="Variant.Outlined" Required="true" Class="mb-3" />
+                            <MudTextField @bind-Value="_customerPhone"
+                                          Label="Телефон"
+                                          Variant="Variant.Outlined"
+                                          Required="true"
+                                          RequiredError="Номер телефону обов'язковий!"
+                                          Placeholder="+380991234567"
+                                          Hint="Введіть номер у форматі +380XXXXXXXXX"
+                                          Class="mb-4" />
+
+                            <MudDivider Class="my-4" />
+                            
+                            <MudPaper Class="p-4 bg-light" Style="background-color: #fafafa; border-radius: 8px;" Elevation="0">
+                                <MudText Typo="Typo.subtitle1" Class="font-weight-bold mb-2">Разом до сплати:</MudText>
+                                <div class="d-flex justify-space-between mb-1">
+                                    <MudText Typo="Typo.body2">Оренда зали (@_hoursCount год):</MudText>
+                                    <MudText Typo="Typo.body2" Class="font-weight-bold">@(_hoursCount * _room.PricePerHour) грн</MudText>
+                                </div>
+                                @foreach (var s in _additionalServices.Where(x => x.IsSelected))
+                                {
+                                    <div class="d-flex justify-space-between mb-1">
+                                        <MudText Typo="Typo.body2">@s.Name:</MudText>
+                                        <MudText Typo="Typo.body2" Class="font-weight-bold">@s.Price грн</MudText>
+                                    </div>
+                                }
+                                <MudDivider Class="my-2" />
+                                <div class="d-flex justify-space-between">
+                                    <MudText Typo="Typo.h6" Color="Color.Primary" Class="font-weight-bold">Загальна сума:</MudText>
+                                    <MudText Typo="Typo.h6" Color="Color.Secondary" Class="font-weight-bold">@CalculateTotal() грн</MudText>
+                                </div>
+                            </MudPaper>
+
+                            <MudButton Variant="Variant.Filled" Color="Color.Success" FullWidth="true" Size="Size.Large" Class="mt-4" OnClick="SubmitBooking" StartIcon="@Icons.Material.Filled.CheckCircle">
+                                Надіслати замовлення
+                            </MudButton>
+                        </MudStep>
+                    </MudStepper>
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+    }
+</MudContainer>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private StudioRoom? _room;
+
+    // Змінні для покрокової форми
+    private int _hoursCount = 1;
+    private DateTime? _bookingDate = DateTime.Today;
+    private string _customerName = string.Empty;
+    private string _customerPhone = string.Empty;
+
+    // Список додаткових послуг фотостудії
+    private List<StudioService> _additionalServices = new()
+    {
+        new StudioService { Id = 1, Name = "Послуги штатного фотографа", Price = 1200 },
+        new StudioService { Id = 2, Name = "Макіяж та зачіска (візажист)", Price = 800 },
+        new StudioService { Id = 3, Name = "Оренда вечірньої сукні", Price = 500 }
+    };
+
+    protected override void OnParametersSet()
+    {
+        _room = RoomService.GetRoomById(Id);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JSRuntime.InvokeVoidAsync("eval", "document.getElementById('details-section')?.scrollIntoView({behavior: 'smooth'});");
+        }
+    }
+
+    // Метод підрахунку фінальної вартості замовлення
+    private decimal CalculateTotal()
+    {
+        if (_room == null) return 0;
+        
+        decimal basePrice = _hoursCount * _room.PricePerHour;
+        decimal servicesPrice = _additionalServices.Where(s => s.IsSelected).Sum(s => s.Price);
+        
+        return basePrice + servicesPrice;
+    }
+
+    // Дія при натисканні на фінальну кнопку замовлення
+    private void SubmitBooking()
+    {
+        if (_room == null) return;
+
+        // Перевірка на заповнення полів (мінімальна валідація)
+        if (string.IsNullOrWhiteSpace(_customerName) || string.IsNullOrWhiteSpace(_customerPhone))
+        {
+            Snackbar.Add("Будь ласка, заповніть ім'я та номер телефону!", Severity.Error);
+            return;
+        }
+
+        // Створюємо об'єкт замовлення
+        var newBooking = new Booking
+        {
+            RoomId = _room.Id,
+            RoomName = _room.Name,
+            CustomerName = _customerName,
+            CustomerPhone = _customerPhone,
+            BookingDate = _bookingDate ?? DateTime.Today,
+            HoursCount = _hoursCount,
+            TotalPrice = CalculateTotal(),
+            SelectedServices = _additionalServices.Where(s => s.IsSelected).Select(s => s.Name).ToList()
+        };
+
+        // Зберігаємо в наш сервіс
+        BookingService.AddBooking(newBooking);
+
+        // Виводимо красиве спливаюче повідомлення на екрані
+        Snackbar.Configuration.PositionClass = Defaults.Classes.Position.BottomRight;
+        Snackbar.Add($"Залу успішно заброньовано для клієнта {_customerName}!", Severity.Success);
+
+        // Очищаємо форму після успішного бронювання, щоб можна було зробити нове
+        _customerName = string.Empty;
+        _customerPhone = string.Empty;
+        _hoursCount = 1;
+        foreach (var s in _additionalServices) s.IsSelected = false;
+
+        // Повертаємо користувача на головну через 2 секунди
+        Task.Delay(2000).ContinueWith(_ => NavManager.NavigateTo("/"));
+    }
+
+    private void GoBack()
+    {
+        NavManager.NavigateTo("/");
+    }
+
+}

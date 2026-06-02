@@ -1,0 +1,33 @@
+﻿@inherits LayoutComponentBase
+@inject NavigationManager NavManager
+
+<MudThemeProvider />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <MudAppBar Elevation="1" Color="Color.Dark">
+        <MudText Typo="Typo.h5" Class="ml-3 font-weight-bold" Style="letter-spacing: 2px; cursor: pointer;" OnClick='(() => NavManager.NavigateTo("/"))'>
+            BONDAR<span style="color: #ff4081;">STUDIO</span>
+        </MudText>
+        <MudSpacer />
+
+        <MudButton Variant="Variant.Text" Color="Color.Inherit" Class="mx-2" OnClick='(() => NavManager.NavigateTo("/"))'>Головна</MudButton>
+        <MudButton Variant="Variant.Text" Color="Color.Inherit" Class="mx-2" ButtonType="ButtonType.Button" HttpContext="" href="#catalog">Зали</MudButton>
+        <MudButton Variant="Variant.Text" Color="Color.Inherit" Class="mx-2" ButtonType="ButtonType.Button" href="#portfolio">Портфоліо</MudButton>
+
+        <MudButton Variant="Variant.Text" Color="Color.Inherit" Class="mx-2" StartIcon="@Icons.Material.Filled.AdminPanelSettings"
+                   OnClick='(() => NavManager.NavigateTo("/admin"))'>
+            Адмінка
+        </MudButton>
+
+        <MudButton Variant="Variant.Filled" Color="Color.Secondary" Class="ml-4" StartIcon="@Icons.Material.Filled.CalendarMonth" href="#catalog">
+            Забронювати
+        </MudButton>
+    </MudAppBar>
+
+    <MudMainContent>
+        @Body
+    </MudMainContent>
+</MudLayout>

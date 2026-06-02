@@ -1,0 +1,109 @@
+﻿@page "/"
+@using FinalProject.Models
+@using FinalProject.Services
+@inject RoomService RoomService
+@inject NavigationManager NavManager
+@inject IJSRuntime JSRuntime
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="mt-6">
+
+    <MudPaper Class="p-12 text-center text-white mb-8 d-flex flex-column align-center justify-center"
+              Style="background: linear-gradient(135deg,rgba(2,6,23,0.95),rgba(15,23,42,0.85),rgba(30,41,59,0.75)), url('images/studio-bg.jpg') no-repeat center center; background-size: cover; min-height: 350px; border-radius: 16px;">
+        <MudText Typo="Typo.h2"
+                 Class="mb-4"
+                 Style="color: white;
+                font-weight: 800;
+                letter-spacing: 2px;
+                text-shadow: 0 2px 12px rgba(0,0,0,0.4);">
+            ПРОСТІР ДЛЯ ВАШИХ ІДЕЙ
+        </MudText>
+
+        <MudText Typo="Typo.h6"
+                 Class="mb-6"
+                 Style="color: rgba(255,255,255,0.95);
+                font-weight: 600;
+                max-width: 600px;
+                line-height: 1.7;
+                text-shadow: 0 1px 8px rgba(0,0,0,0.3);">
+            Bondar Studio — це преміальна фотостудія в центрі міста.
+            Сучасне світло, унікальні локації та затишна атмосфера.
+        </MudText>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Secondary"
+                   Size="Size.Large"
+                   StartIcon="@Icons.Material.Filled.FlashOn"
+                   Style="
+           border-radius:12px;
+           padding:14px 32px;
+           font-weight:700;
+           letter-spacing:0.5px;
+           box-shadow:0 10px 25px rgba(236,72,153,0.35);
+           border:1px solid rgba(255,255,255,0.15);"
+                   OnClick="ScrollToCatalog">
+            ОБРАТИ ЗАЛУ ТА ЧАС
+        </MudButton>
+    </MudPaper>
+
+    <div id="catalog" class="text-center mb-8" style="scroll-margin-top: 100px;">
+        <MudText Typo="Typo.h4" Class="font-weight-bold mb-1">Наші інтер'єрні зали</MudText>
+        <MudText Typo="Typo.body1" Color="Color.Secondary">Оберіть ідеальну локацію для вашої зйомки</MudText>
+    </div>
+
+    <MudGrid>
+        @if (_rooms == null || !_rooms.Any())
+        {
+            <MudItem xs="12" Class="text-center py-8">
+                <MudProgressCircular Color="Color.Primary" Indeterminate="true" />
+            </MudItem>
+        }
+        else
+        {
+            @foreach (var room in _rooms)
+            {
+                <MudItem xs="12" sm="6" md="4">
+                    <MudCard Style="border-radius: 12px; height: 100%;" Class="d-flex flex-column" Elevation="2">
+                        <MudCardMedia Image="@room.ImageUrl" Height="240" Style="object-fit: cover;" />
+                        <MudCardContent Class="flex-grow-1">
+                            <MudText Typo="Typo.h5" Class="font-weight-bold mb-1">@room.Name</MudText>
+                            <MudText Typo="Typo.body2" Class="text-secondary mb-4" Style="min-height: 48px;">
+                                @(room.Description.Length > 100 ? room.Description.Substring(0, 97) + "..." : room.Description)
+                            </MudText>
+                            <div class="d-flex align-center justify-space-between mt-auto">
+                                <MudText Typo="Typo.h6" Color="Color.Primary" Class="font-weight-bold">
+                                    @room.PricePerHour грн/год
+                                </MudText>
+                                <MudButton Variant="Variant.Outlined" Color="Color.Primary"
+                                           OnClick="@(() => NavManager.NavigateTo($"/room/{room.Id}"))" Style="border-radius: 6px;">
+                                    Детальніше
+                                </MudButton>
+                            </div>
+                        </MudCardContent>
+                    </MudCard>
+                </MudItem>
+            }
+        }
+    </MudGrid>
+
+    <div id="portfolio" class="text-center mt-16 mb-8" style="scroll-margin-top: 100px;">
+        <MudText Typo="Typo.h4" Class="font-weight-bold mb-1">Портфоліо студії</MudText>
+        <MudText Typo="Typo.body1" Color="Color.Secondary">Галерея останніх зйомок наших клієнтів</MudText>
+        <MudText Typo="Typo.body2" Class="mt-4 text-secondary" Style="font-style: italic;">
+            (Розділ фотогалереї знаходиться в розробці...)
+        </MudText>
+    </div>
+</MudContainer>
+
+@code {
+    private List<StudioRoom> _rooms = new();
+
+    protected override void OnParametersSet()
+    {
+        _rooms = RoomService.GetActiveRooms();
+    }
+
+    // Функція плавного скролу до каталогу
+    private async Task ScrollToCatalog()
+    {
+        await JSRuntime.InvokeVoidAsync("eval", "document.getElementById('catalog').scrollIntoView({behavior: 'smooth'});");
+    }
+}

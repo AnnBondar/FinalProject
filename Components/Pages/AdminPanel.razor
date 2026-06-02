@@ -1,0 +1,97 @@
+﻿@page "/admin"
+@using FinalProject.Models
+@using FinalProject.Services
+@inject BookingService BookingService
+@inject NavigationManager NavManager
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="mt-8">
+    <div class="d-flex align-center justify-space-between mb-6">
+        <div>
+            <MudText Typo="Typo.h4" Class="font-weight-bold">Панель адміністратора</MudText>
+            <MudText Typo="Typo.body1" Color="Color.Secondary">Керування замовленнями та бронями фотостудії</MudText>
+        </div>
+        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Home" OnClick="GoToHome">
+            На головну
+        </MudButton>
+    </div>
+
+    <MudTable Items="@_bookings" Hover="true" Striped="true" Filter="new Func<Booking, bool>(FilterFuncAsync)" Class="elevation-2" Style="border-radius: 12px;">
+        <ToolBarContent>
+            <MudText Typo="Typo.h6" Class="font-weight-bold">Список бронювань</MudText>
+            <MudSpacer />
+            <MudTextField @bind-Value="_searchString" Placeholder="Пошук за ім'ям або залою..." Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Medium" Class="mt-0" Immediate="true"></MudTextField>
+        </ToolBarContent>
+        <HeaderContent>
+            <MudTh>ID</MudTh>
+            <MudTh>Клієнт</MudTh>
+            <MudTh>Телефон</MudTh>
+            <MudTh>Зала</MudTh>
+            <MudTh>Дата зйомки</MudTh>
+            <MudTh>Тривалість</MudTh>
+            <MudTh>Додаткові послуги</MudTh>
+            <MudTh>Сума</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="ID">@context.Id</MudTd>
+            <MudTd DataLabel="Клієнт" Class="font-weight-bold">@context.CustomerName</MudTd>
+            <MudTd DataLabel="Телефон">@context.CustomerPhone</MudTd>
+            <MudTd DataLabel="Зала">
+                <MudChip T="string" Color="Color.Primary" Variant="Variant.Text" Size="Size.Small">@context.RoomName</MudChip>
+            </MudTd>
+            <MudTd DataLabel="Дата зйомки">@context.BookingDate.ToShortDateString()</MudTd>
+            <MudTd DataLabel="Тривалість">@context.HoursCount год</MudTd>
+            <MudTd DataLabel="Додаткові послуги">
+                @if (context.SelectedServices != null && context.SelectedServices.Any())
+                {
+                    @foreach (var service in context.SelectedServices)
+                    {
+                        <MudChip T="string" Color="Color.Info" Variant="Variant.Outlined" Size="Size.Small" Class="mr-1">@service</MudChip>
+                    }
+                }
+                else
+                {
+                    <MudText Typo="Typo.body2" Class="text-secondary" Style="font-style: italic;">Немає</MudText>
+                }
+            </MudTd>
+            <MudTd DataLabel="Сума" Class="font-weight-bold" Style="color: #2e7d32;">@context.TotalPrice грн</MudTd>
+        </RowTemplate>
+        <PagerContent>
+            <MudTablePager InfoFormat="{first_item}-{last_item} з {all_items}" RowsPerPageString="Рядків на сторінці:" />
+        </PagerContent>
+    </MudTable>
+</MudContainer>
+
+@code {
+    private List<Booking> _bookings = new();
+    private string _searchString = "";
+
+    protected override void OnInitialized()
+    {
+        // Завантажуємо всі замовлення з нашого сервісу
+        _bookings = BookingService.GetAllBookings();
+    }
+
+    private void GoToHome()
+    {
+        NavManager.NavigateTo("/");
+    }
+
+    // Логіка «розумного» пошуку по таблиці
+    private bool FilterFuncAsync(Booking booking)
+    {
+        if (string.IsNullOrWhiteSpace(_searchString))
+            return true;
+
+        if (booking.CustomerName.Contains(_searchString, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        if (booking.RoomName.Contains(_searchString, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        if (booking.CustomerPhone.Contains(_searchString, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        return false;
+    }
+}
